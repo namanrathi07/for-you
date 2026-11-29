@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For You ♡</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💌</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@200;300;400&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Ambient floating particles for letter intro/quotes -->
+  <canvas id="particles"></canvas>
+
+  <!-- Progress bar -->
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Nav dots -->
+  <div class="nav-dots" id="navDots"></div>
+
+  <!-- Scroll hint -->
+  <div class="scroll-hint" id="scrollHint">
+    <span>tap or swipe</span>
+    <div class="scroll-arrow"></div>
+  </div>
+
+  <!-- Sound toggle -->
+  <div class="sound-toggle" id="soundToggle" title="Toggle music" aria-label="Toggle music">🔇</div>
+
+  <!-- ===== SLIDES ===== -->
+
+  <!-- Slide 0: Envelope -->
+  <div class="slide active" id="slide-envelope" data-index="0">
+    <div class="envelope-wrapper">
+      <div class="envelope">
+        <div class="envelope-body">
+          <span class="envelope-heart">💌</span>
+        </div>
+      </div>
+    </div>
+    <div class="envelope-label">a letter for you</div>
+    <div class="tap-hint">tap to open</div>
+  </div>
+
+  <!-- Slide 1: Text -->
+  <div class="slide" data-index="1">
+    <div class="text-content">
+      <p>In a world full of <span class="accent">temporary</span> things,<br>you are a <span class="accent">forever</span> kind of feeling.</p>
+    </div>
+  </div>
+
+  <!-- Slide 2: Text -->
+  <div class="slide" data-index="2">
+    <div class="text-content">
+      <p>I didn't believe in <span class="accent">magic</span><br>until I saw you <span class="accent">smile</span>.</p>
+    </div>
+  </div>
+
+  <!-- Slide 3: Text -->
+  <div class="slide" data-index="3">
+    <div class="text-content">
+      <p>Every moment with you<br>feels like a <span class="accent">beautiful dream</span><br>I never want to wake up from.</p>
+    </div>
+  </div>
+
+  <!-- Slide 4: Text -->
+  <div class="slide" data-index="4">
+    <div class="text-content">
+      <p>You're my <span class="accent">favorite hello</span><br>and my hardest <span class="accent">goodbye</span>.</p>
+    </div>
+  </div>
+
+  <!-- Slide 5 (Finale): Enlarged, Responsive Living ASCII Portrait -->
+  <div class="slide slide-portrait" id="slide-portrait" data-index="5">
+    <canvas id="wallpaper" aria-label="Living ASCII Portrait Wallpaper"></canvas>
+    <div class="portrait-overlay">
+      <div class="final-text">Forever Yours ♡</div>
+      <div class="portrait-hint">move cursor or touch portrait</div>
+      <div class="portrait-actions">
+        <button class="replay-btn" id="replayBtn">replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AUDIO ===== -->
+  <audio id="bgMusic" loop preload="auto">
+    <source src="music.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script src="portrait-data.js"></script>
+  <script src="wallpaper.js"></script>
+  <script>
+    // ===== AMBIENT PARTICLES (Slides 0..4) =====
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    const particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedY = -(Math.random() * 0.3 + 0.1);
+        this.speedX = (Math.random() - 0.5) * 0.2;
+        this.opacity = Math.random() * 0.4 + 0.1;
+        this.fadeSpeed = Math.random() * 0.005 + 0.002;
+        this.growing = Math.random() > 0.5;
+        this.tint = Math.floor(150 + Math.random() * 55);
+      }
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        if (this.growing) {
+          this.opacity += this.fadeSpeed;
+          if (this.opacity >= 0.5) this.growing = false;
+        } else {
+          this.opacity -= this.fadeSpeed;
+          if (this.opacity <= 0) this.reset();
+        }
+        if (this.y < -10) this.reset();
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, ${this.tint}, ${this.tint}, ${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function animateParticles() {
+      if (!document.body.classList.contains('on-portrait')) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].update();
+          particles[i].draw();
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ===== SLIDE NAVIGATION =====
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const portraitIndex = totalSlides - 1;
+    let currentSlide = 0;
+    let isAnimating = false;
+    const progressBar = document.getElementById('progressBar');
+    const navDotsContainer = document.getElementById('navDots');
+    const scrollHint = document.getElementById('scrollHint');
+
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (currentSlide === 0 && i > 0) tryPlayMusic();
+        goToSlide(i);
+      });
+      navDotsContainer.appendChild(dot);
+    }
+
+    function updateUI() {
+      progressBar.style.width = ((currentSlide / (totalSlides - 1)) * 100) + '%';
+
+      document.querySelectorAll('.nav-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === currentSlide);
+      });
+
+      const onPortrait = currentSlide === portraitIndex;
+      document.body.classList.toggle('on-portrait', onPortrait);
+
+      if (currentSlide > 0 && !onPortrait) {
+        scrollHint.classList.add('visible');
+      } else {
+        scrollHint.classList.remove('visible');
+      }
+    }
+
+    function goToSlide(index) {
+      if (isAnimating || index === currentSlide || index < 0 || index >= totalSlides) return;
+      isAnimating = true;
+
+      if (currentSlide === portraitIndex && window.LivingPortrait) {
+        window.LivingPortrait.stop();
+      }
+
+      slides[currentSlide].classList.remove('active');
+      currentSlide = index;
+      slides[currentSlide].classList.add('active');
+      updateUI();
+
+      if (currentSlide === portraitIndex && window.LivingPortrait) {
+        window.LivingPortrait.start();
+      }
+
+      setTimeout(() => { isAnimating = false; }, 950);
+    }
+
+    function nextSlide() { goToSlide(currentSlide + 1); }
+    function prevSlide() { goToSlide(currentSlide - 1); }
+
+    // ===== INPUT HANDLING =====
+    document.getElementById('slide-envelope').addEventListener('click', () => {
+      if (currentSlide === 0) {
+        nextSlide();
+        tryPlayMusic();
+      }
+    });
+
+    // Touch swipe (disabled on portrait slide so dragging interacts with Living ASCII physics)
+    let touchStartY = 0;
+    let touchStartX = 0;
+
+    document.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (currentSlide === 0 || currentSlide === portraitIndex) return;
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      const dx = touchStartX - e.changedTouches[0].clientX;
+
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 50) {
+        if (dy > 0) nextSlide();
+        else prevSlide();
+      }
+    }, { passive: true });
+
+    // Mouse wheel
+    let wheelCooldown = 0;
+    document.addEventListener('wheel', (e) => {
+      if (currentSlide === 0) return;
+      const now = Date.now();
+      if (now - wheelCooldown < 500) return;
+      if (e.deltaY > 35) {
+        wheelCooldown = now;
+        nextSlide();
+      } else if (e.deltaY < -35) {
+        wheelCooldown = now;
+        prevSlide();
+      }
+    }, { passive: true });
+
+    // Keyboard
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (currentSlide === 0) { nextSlide(); tryPlayMusic(); }
+        else nextSlide();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Click on text slides advances to next slide
+    document.querySelectorAll('.slide').forEach(slide => {
+      if (slide.id === 'slide-envelope' || slide.id === 'slide-portrait') return;
+      slide.addEventListener('click', () => {
+        if (currentSlide < totalSlides - 1) nextSlide();
+      });
+    });
+
+    // Replay
+    document.getElementById('replayBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToSlide(0);
+    });
+
+    // ===== MUSIC =====
+    const bgMusic = document.getElementById('bgMusic');
+    const soundToggle = document.getElementById('soundToggle');
+    let musicPlaying = false;
+
+    function tryPlayMusic() {
+      if (!musicPlaying) {
+        bgMusic.volume = 0;
+        bgMusic.play().then(() => {
+          musicPlaying = true;
+          soundToggle.textContent = '🔊';
+          let vol = 0;
+          const fadeIn = setInterval(() => {
+            vol += 0.02;
+            if (vol >= 0.4) { vol = 0.4; clearInterval(fadeIn); }
+            bgMusic.volume = vol;
+          }, 50);
+        }).catch(() => {});
+      }
+    }
+
+    soundToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (musicPlaying) {
+        bgMusic.pause();
+        musicPlaying = false;
+        soundToggle.textContent = '🔇';
+      } else {
+        bgMusic.volume = 0.4;
+        bgMusic.play().then(() => {
+          musicPlaying = true;
+          soundToggle.textContent = '🔊';
+        }).catch(() => {});
+      }
+    });
+
+    // Support direct ?portrait query parameter if desired
+    if (new URLSearchParams(window.location.search).has('portrait')) {
+      slides[0].classList.remove('active');
+      currentSlide = portraitIndex;
+      slides[portraitIndex].classList.add('active');
+      updateUI();
+      if (window.LivingPortrait) window.LivingPortrait.start();
+    } else {
+      updateUI();
+    }
+  </script>
+</body>
+</html>
